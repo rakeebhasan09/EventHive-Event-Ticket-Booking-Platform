@@ -15,8 +15,6 @@ const createEvent = async (req: Request, res: Response) => {
             message: "Event created successfully",
             data: result.rows[0],
         });
-
-        console.log("Result from event controller:", result);
     } catch (error: any) {
         res.status(500).json({
             success: false,
@@ -25,4 +23,50 @@ const createEvent = async (req: Request, res: Response) => {
     }
 };
 
-export const eventController = { createEvent };
+// Get All Events
+const getAllEvents = async (req: Request, res: Response) => {
+    try {
+        const result = await eventService.getAllEvents();
+        res.status(200).json({
+            success: true,
+            message: "Events retrieved successfully",
+            data: result.rows,
+        });
+    } catch (error: any) {
+        res.status(500).json({
+            success: false,
+            message: error?.message || "internal server error!",
+        });
+    }
+};
+
+// Get Single Event By ID
+const getSingleEvent = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const result = await eventService.getEventByID(id as string);
+        res.status(200).json({
+            success: true,
+            message: "Event retrieved successfully",
+            data: result,
+        });
+    } catch (error: any) {
+        res.status(error.statusCode).json({
+            success: false,
+            message: error?.message || "internal server error!",
+        });
+    }
+};
+
+// Delete Event
+const deleteEvent = async (req: Request, res: Response) => {
+    const { id } = req.params;
+    console.log(id);
+};
+
+export const eventController = {
+    createEvent,
+    getAllEvents,
+    getSingleEvent,
+    deleteEvent,
+};

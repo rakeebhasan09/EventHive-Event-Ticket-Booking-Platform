@@ -9,4 +9,14 @@ const createEventIntoDB = async (payload: IEvent, organizer_id: number) => {
     return result;
 };
 
-export const eventService = { createEventIntoDB };
+const getAllEvents = async () => {
+    const result = await eventRepository.getEventsQuery();
+    return result;
+};
+
+const getEventByID = async (id: string) => {
+    const result = await eventRepository.getEventByIDQuery(id as string);
+    return result;
+};
+
+export const eventService = { createEventIntoDB, getAllEvents, getEventByID };

@@ -61,7 +61,12 @@ const getSingleEvent = async (req: Request, res: Response) => {
 // Delete Event
 const deleteEvent = async (req: Request, res: Response) => {
     const { id } = req.params;
-    console.log(id);
+    const userId = req.user?.id;
+
+    const result = await eventService.deleteEvent(
+        id as string,
+        userId as number,
+    );
 };
 
 export const eventController = {

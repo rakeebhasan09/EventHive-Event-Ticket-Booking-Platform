@@ -75,8 +75,53 @@ const getEventByIDQuery = async (id: string) => {
     return event;
 };
 
+const deleteEventByIDQuery = async (id: string, userId: number) => {
+    const eventId = Number(id);
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        throw new AppError("Invalid event ID", 400);
+    }
+
+    const eventResult = await pool.query(
+        `SELECT id, organizer_id FROM events WHERE id = $1`,
+        [eventId],
+    );
+
+    if (eventResult.rows.length === 0) {
+        throw new AppError("Event not found", 404);
+    }
+
+    if (eventResult.rows[0].organizer_id !== userId) {
+        throw new AppError("You are not the owner of this event", 403);
+    }
+
+    const bookingResult = await pool.query(
+        `
+            SELECT id
+            FROM bookings
+            WHERE event_id = $1
+            AND status = 'confirmed'
+            LIMIT 1
+        `,
+        [eventId],
+    );
+
+    if (bookingResult.rows.length > 0) {
+        throw new AppError(
+            "Cannot delete event because confirmed bookings exist",
+            400,
+        );
+    }
+
+    // 5. Delete Event
+    await pool.query(`DELETE FROM events WHERE id = $1`, [eventId]);
+
+    return null;
+};
+
 export const eventRepository = {
     eventCreateQuery,
     getEventsQuery,
     getEventByIDQuery,
+    deleteEventByIDQuery,
 };

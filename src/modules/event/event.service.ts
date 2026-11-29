@@ -1,3 +1,4 @@
+import AppError from "../../utils/AppError";
 import type { IEvent } from "./event.interface";
 import { eventRepository } from "./event.repository";
 
@@ -19,4 +20,15 @@ const getEventByID = async (id: string) => {
     return result;
 };
 
-export const eventService = { createEventIntoDB, getAllEvents, getEventByID };
+const deleteEvent = async (id: string, userId: number) => {
+    const result = await eventRepository.deleteEventByIDQuery(id, userId);
+
+    return result;
+};
+
+export const eventService = {
+    createEventIntoDB,
+    getAllEvents,
+    getEventByID,
+    deleteEvent,
+};

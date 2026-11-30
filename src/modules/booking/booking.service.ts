@@ -1,0 +1,11 @@
+import type { JwtPayload } from "jsonwebtoken";
+import type { IUser } from "../auth/auth.interface";
+import type { IBooking } from "./booking.interface";
+import { bookingRepository } from "./booking.repository";
+
+const createBookingIntoDB = async (payload: IBooking, user: JwtPayload) => {
+    const result = await bookingRepository.createBookingQuery(payload, user);
+    return result;
+};
+
+export const bookingService = { createBookingIntoDB };

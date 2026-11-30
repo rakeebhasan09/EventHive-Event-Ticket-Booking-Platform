@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import { authRoute } from "./modules/auth/auth.route";
 import { eventRouter } from "./modules/event/event.route";
+import { bookingRouter } from "./modules/booking/booking.route";
 // import cors from "cors";
 
 const app: Application = express();
@@ -17,6 +18,9 @@ app.use("/api/v1/auth", authRoute);
 
 // Event Router
 app.use("/api/v1/events", eventRouter);
+
+// Booking Router
+app.use("/api/v1/bookings", bookingRouter);
 
 app.get("/", (req: Request, res: Response) => {
     res.status(200).json({

@@ -44,7 +44,7 @@ export const initDB = async () => {
                     attendee_id INT NOT NULL,
                     tickets_booked INT NOT NULL,
                     total_price INT NOT NULL,
-                    status VARCHAR(20) NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'confirmed',
                     created_at TIMESTAMP DEFAULT NOW(),
                     updated_at TIMESTAMP DEFAULT NOW()
                 )

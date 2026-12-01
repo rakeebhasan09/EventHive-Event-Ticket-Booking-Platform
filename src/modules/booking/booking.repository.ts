@@ -6,39 +6,83 @@ import AppError from "../../utils/AppError";
 const createBookingQuery = async (payload: IBooking, user: JwtPayload) => {
     const { event_id, tickets_booked } = payload;
 
-    const event = await pool.query(
-        `
-            SELECT * FROM events WHERE id = $1
-        `,
-        [event_id],
-    );
-
-    if (event.rowCount == 0) {
-        throw new AppError("Not Found", 404);
+    if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+        throw new AppError("Invalid ticket quantity", 400);
     }
 
-    const organizer_id = event.rows[0].organizer_id;
-    if (user.id === organizer_id) {
-        throw new AppError("organizers cannot book their own events", 403);
-    }
+    const client = await pool.connect();
 
-    // Check whether event date has passed
-    const eventDate = new Date(event.rows[0].date);
-    const currentDate = new Date();
+    try {
+        await client.query("BEGIN");
 
-    if (eventDate.getTime() <= currentDate.getTime()) {
-        throw new AppError(
-            "Cannot booked an event that has already passed",
-            400,
+        const eventResult = await client.query(
+            `
+                SELECT *
+                FROM events
+                WHERE id = $1
+                FOR UPDATE
+            `,
+            [event_id],
         );
-    }
 
-    // Check the available seats
-    if (event.rows[0].available_seats < tickets_booked) {
-        throw new AppError("Sold Out / Insufficient seats", 400);
-    }
+        if (eventResult.rowCount === 0) {
+            throw new AppError("Event not found", 404);
+        }
 
-    // console.log(event.rows[0]);
+        const event = eventResult.rows[0];
+
+        if (Number(user.id) === Number(event.organizer_id)) {
+            throw new AppError("Organizers cannot book their own events", 403);
+        }
+
+        const eventDate = new Date(event.date);
+
+        if (eventDate.getTime() <= Date.now()) {
+            throw new AppError(
+                "Cannot book an event that has already passed",
+                400,
+            );
+        }
+
+        if (Number(event.available_seats) < tickets_booked) {
+            throw new AppError("Sold Out / Insufficient seats", 400);
+        }
+
+        const total_price = Number(event.price) * tickets_booked;
+
+        const updateSeat = await client.query(
+            `
+                UPDATE events
+                SET available_seats = available_seats - $1
+                WHERE id = $2
+                RETURNING available_seats
+            `,
+            [tickets_booked, event_id],
+        );
+
+        const bookingResult = await client.query(
+            `
+                INSERT INTO bookings (
+                    event_id,
+                    attendee_id,
+                    tickets_booked,
+                    total_price
+                )
+                VALUES ($1, $2, $3, $4)
+                RETURNING *
+            `,
+            [event_id, user.id, tickets_booked, total_price],
+        );
+
+        await client.query("COMMIT");
+
+        return bookingResult.rows[0];
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
 };
 
 export const bookingRepository = { createBookingQuery };

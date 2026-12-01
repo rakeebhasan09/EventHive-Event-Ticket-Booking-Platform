@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { bookingService } from "./booking.service";
 import type { JwtPayload } from "jsonwebtoken";
+import AppError from "../../utils/AppError";
 
 const createNewBooking = async (req: Request, res: Response) => {
     try {
@@ -12,15 +13,20 @@ const createNewBooking = async (req: Request, res: Response) => {
             user as JwtPayload,
         );
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Tickets booked successfully",
-            data: null,
+            data: result,
         });
-    } catch (error: any) {
-        res.status(error.statusCode).json({
+    } catch (error: unknown) {
+        const statusCode = error instanceof AppError ? error.statusCode : 500;
+
+        const message =
+            error instanceof Error ? error.message : "Internal server error!";
+
+        return res.status(statusCode).json({
             success: false,
-            message: error?.message || "internal server error!",
+            message,
         });
     }
 };

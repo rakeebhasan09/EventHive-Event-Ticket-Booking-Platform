@@ -8,4 +8,11 @@ const createBookingIntoDB = async (payload: IBooking, user: JwtPayload) => {
     return result;
 };
 
-export const bookingService = { createBookingIntoDB };
+const getAllBooking = async (user: JwtPayload) => {
+    const result = await bookingRepository.getAllBookingQuery(
+        user as JwtPayload,
+    );
+    return result;
+};
+
+export const bookingService = { createBookingIntoDB, getAllBooking };

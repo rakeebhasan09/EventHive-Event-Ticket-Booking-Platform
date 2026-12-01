@@ -31,4 +31,22 @@ const createNewBooking = async (req: Request, res: Response) => {
     }
 };
 
-export const bookingController = { createNewBooking };
+const getAllBooking = async (req: Request, res: Response) => {
+    try {
+        const user = req.user;
+        const result = await bookingService.getAllBooking(user as JwtPayload);
+
+        res.status(200).json({
+            success: true,
+            message: "Bookings retrieved successfully",
+            data: result.rows,
+        });
+    } catch (error: any) {
+        res.status(error.statusCode).json({
+            success: false,
+            message: error?.message,
+        });
+    }
+};
+
+export const bookingController = { createNewBooking, getAllBooking };

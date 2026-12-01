@@ -85,4 +85,33 @@ const createBookingQuery = async (payload: IBooking, user: JwtPayload) => {
     }
 };
 
-export const bookingRepository = { createBookingQuery };
+const getAllBookingQuery = async (user: JwtPayload) => {
+    const bookingData = await pool.query(
+        `
+        SELECT
+            b.id,
+            b.tickets_booked,
+            b.total_price,
+            b.status,
+            b.created_at,
+            json_build_object(
+            'id', e.id,
+            'title', e.title,
+            'date', e.date,
+            'location', e.location
+            ) AS event
+        FROM bookings b
+        JOIN events e ON e.id = b.event_id
+        WHERE b.attendee_id = $1
+    `,
+        [user.id],
+    );
+
+    if (bookingData.rowCount === 0) {
+        throw new AppError("booking not found", 404);
+    }
+
+    return bookingData;
+};
+
+export const bookingRepository = { createBookingQuery, getAllBookingQuery };

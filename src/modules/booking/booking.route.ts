@@ -11,4 +11,11 @@ router.post(
     bookingController.createNewBooking,
 );
 
+// Get all bookings for authenticated user
+router.get(
+    "/",
+    authMiddleware(USER_ROLE.attendee, USER_ROLE.organizer),
+    bookingController.getAllBooking,
+);
+
 export const bookingRouter = router;

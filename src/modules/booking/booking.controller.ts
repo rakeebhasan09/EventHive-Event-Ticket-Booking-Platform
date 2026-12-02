@@ -49,4 +49,30 @@ const getAllBooking = async (req: Request, res: Response) => {
     }
 };
 
-export const bookingController = { createNewBooking, getAllBooking };
+const cancelBooking = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const user = req.user;
+        const result = await bookingService.cancelBooking(
+            id as string,
+            user as JwtPayload,
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Booking cancelled successfully",
+            data: result,
+        });
+    } catch (error: any) {
+        res.status(error.statusCode).json({
+            success: false,
+            message: error?.message,
+        });
+    }
+};
+
+export const bookingController = {
+    createNewBooking,
+    getAllBooking,
+    cancelBooking,
+};

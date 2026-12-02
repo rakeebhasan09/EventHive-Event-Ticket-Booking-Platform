@@ -15,4 +15,17 @@ const getAllBooking = async (user: JwtPayload) => {
     return result;
 };
 
-export const bookingService = { createBookingIntoDB, getAllBooking };
+const cancelBooking = async (id: string, user: JwtPayload) => {
+    const result = await bookingRepository.cancelBookingQuery(
+        id as string,
+        user as JwtPayload,
+    );
+
+    return result.booking;
+};
+
+export const bookingService = {
+    createBookingIntoDB,
+    getAllBooking,
+    cancelBooking,
+};

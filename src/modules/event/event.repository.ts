@@ -169,41 +169,46 @@ const deleteEventByIDQuery = async (id: string, userId: number) => {
         throw new AppError("Invalid event ID", 400);
     }
 
-    const eventResult = await pool.query(
-        `SELECT id, organizer_id FROM events WHERE id = $1`,
-        [eventId],
-    );
+    const client = await pool.connect();
 
-    if (eventResult.rows.length === 0) {
-        throw new AppError("Event not found", 404);
-    }
+    try {
+        await client.query("BEGIN");
 
-    if (eventResult.rows[0].organizer_id !== userId) {
-        throw new AppError("You are not the owner of this event", 403);
-    }
-
-    const bookingResult = await pool.query(
-        `
-            SELECT id
-            FROM bookings
-            WHERE event_id = $1
-            AND status = 'confirmed'
-            LIMIT 1
-        `,
-        [eventId],
-    );
-
-    if (bookingResult.rows.length > 0) {
-        throw new AppError(
-            "Cannot delete event because confirmed bookings exist",
-            400,
+        const eventResult = await client.query(
+            `SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE`,
+            [eventId],
         );
+
+        if (eventResult.rows.length === 0) {
+            throw new AppError("Event not found", 404);
+        }
+
+        if (eventResult.rows[0].organizer_id !== userId) {
+            throw new AppError("You are not the owner of this event", 403);
+        }
+
+        const bookingResult = await client.query(
+            `SELECT status FROM bookings WHERE event_id = $1 FOR UPDATE`,
+            [eventId],
+        );
+
+        if (bookingResult.rows.some((b) => b.status === "confirmed")) {
+            throw new AppError(
+                "Cannot delete event because confirmed bookings exist",
+                400,
+            );
+        }
+
+        await client.query(`DELETE FROM events WHERE id = $1`, [eventId]);
+        await client.query("COMMIT");
+
+        return null;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
     }
-
-    // 5. Delete Event
-    await pool.query(`DELETE FROM events WHERE id = $1`, [eventId]);
-
-    return null;
 };
 
 export const eventRepository = {

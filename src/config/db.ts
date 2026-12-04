@@ -40,7 +40,7 @@ export const initDB = async () => {
         await pool.query(`
                 CREATE TABLE IF NOT EXISTS bookings(
                     id SERIAL PRIMARY KEY,
-                    event_id INT NOT NULL,
+                    event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
                     attendee_id INT NOT NULL,
                     tickets_booked INT NOT NULL,
                     total_price INT NOT NULL,

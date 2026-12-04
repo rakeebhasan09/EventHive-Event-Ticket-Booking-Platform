@@ -18,6 +18,7 @@ A REST API for creating events and booking tickets. **Organizers** publish and m
 - Event creation, listing, details, update and deletion
 - Ticket booking inside a database transaction with row locking, which prevents overselling
 - Booking history for the logged-in user
+- Booking cancellation, which returns the seats to the event
 
 ## Tech Stack
 
@@ -69,7 +70,29 @@ npm run dev
 
 The server runs at `http://localhost:5000` (or the `PORT` you set). The required tables are created automatically on startup.
 
+### Available Scripts
+
+| Command         | Description                                  |
+| --------------- | -------------------------------------------- |
+| `npm run dev`   | Start the development server in watch mode   |
+| `npm run build` | Bundle the app into `dist/` with tsup        |
+| `npm start`     | Run the built server (`npm run build` first) |
+
 ## Environment Variables
+
+Create a `.env` file in the project root, based on [`.env.example`](.env.example):
+
+```env
+# Server
+PORT=5000
+
+# PostgreSQL connection string
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE_NAME
+
+# Authentication
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=7d
+```
 
 | Variable         | Description                                                         | Example                                              |
 | ---------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -132,20 +155,23 @@ Protected endpoints require a token from the login endpoint:
 Authorization: Bearer <token> | <token>
 ```
 
+The raw token without the `Bearer` prefix is also accepted. Tokens expire after 7 days.
+
 ### Endpoint Summary
 
-| Method | Endpoint              | Description                       | Access            |
-| ------ | --------------------- | --------------------------------- | ----------------- |
-| GET    | `/`                   | Health check                      | Public            |
-| POST   | `/api/v1/auth/signup` | Register a user                   | Public            |
-| POST   | `/api/v1/auth/login`  | Log in and receive a token        | Public            |
-| POST   | `/api/v1/events`      | Create an event                   | Organizer         |
-| GET    | `/api/v1/events`      | List all events                   | Public            |
-| GET    | `/api/v1/events/:id`  | Get one event with organizer info | Public            |
-| PATCH  | `/api/v1/events/:id`  | Update an event                   | Organizer (owner) |
-| DELETE | `/api/v1/events/:id`  | Delete an event                   | Organizer (owner) |
-| POST   | `/api/v1/bookings`    | Book tickets                      | Authenticated     |
-| GET    | `/api/v1/bookings`    | List your bookings                | Authenticated     |
+| Method | Endpoint                      | Description                       | Access                |
+| ------ | ----------------------------- | --------------------------------- | --------------------- |
+| GET    | `/`                           | Health check                      | Public                |
+| POST   | `/api/v1/auth/signup`         | Register a user                   | Public                |
+| POST   | `/api/v1/auth/login`          | Log in and receive a token        | Public                |
+| POST   | `/api/v1/events`              | Create an event                   | Organizer             |
+| GET    | `/api/v1/events`              | List all events                   | Public                |
+| GET    | `/api/v1/events/:id`          | Get one event with organizer info | Public                |
+| PATCH  | `/api/v1/events/:id`          | Update an event                   | Organizer (owner)     |
+| DELETE | `/api/v1/events/:id`          | Delete an event                   | Organizer (owner)     |
+| POST   | `/api/v1/bookings`            | Book tickets                      | Authenticated         |
+| GET    | `/api/v1/bookings`            | List your bookings                | Authenticated         |
+| PATCH  | `/api/v1/bookings/:id/cancel` | Cancel your booking               | Authenticated (owner) |
 
 ### Response Format
 
@@ -157,15 +183,16 @@ Authorization: Bearer <token> | <token>
 }
 ```
 
-Error responses contain `success: false` and `message`.
+Error responses contain `success: false` and `message`. A malformed JSON body returns `400` `Invalid JSON in request body!`, and unexpected failures generally return `500`.
 
 ### Common Authentication Errors
 
-| Status | Message                                                                              |
-| ------ | ------------------------------------------------------------------------------------ |
-| 401    | `Authorization token is required!`                                                   |
-| 401    | `Missing/Invalid token!` (empty, invalid or expired token, or user no longer exists) |
-| 403    | `caller is not an organizer` (organizer-only endpoints)                              |
+| Status | Message                                                              |
+| ------ | -------------------------------------------------------------------- |
+| 401    | `Authorization token is required!`                                   |
+| 401    | `Missing/Invalid token!` (empty or invalid token, or user not found) |
+| 401    | `Token has expired!`                                                 |
+| 403    | `caller is not an organizer` (organizer-only endpoints)              |
 
 ---
 
@@ -224,9 +251,10 @@ Error responses contain `success: false` and `message`.
 }
 ```
 
-| Error | Message                    |
-| ----- | -------------------------- |
-| 409   | `email already registered` |
+| Error | Message                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------- |
+| 409   | `email already registered`                                                                  |
+| 500   | `Internal server error!` (for example, missing `email` or `password`, or an unknown `role`) |
 
 ---
 
@@ -394,9 +422,9 @@ Returns events ordered by newest first.
 
 `PATCH /api/v1/events/:id` (Organizer who owns the event)
 
-Updatable fields (at least one is required): `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`. Other fields are ignored. `total_seats` must be a positive integer and `price` a non-negative integer.
+Send at least one of: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`.
 
-When `total_seats` changes, `available_seats` becomes `total_seats - confirmed tickets sold`. A price change affects only future bookings.
+When `total_seats` changes, `available_seats` is recalculated as `total_seats - confirmed tickets sold`. A price change affects only future bookings.
 
 **Request**
 
@@ -425,19 +453,20 @@ When `total_seats` changes, `available_seats` becomes `total_seats - confirmed t
         "price": 500,
         "organizer_id": 1,
         "created_at": "2026-12-02T10:00:00.000Z",
-        "updated_at": "2026-12-02T11:00:00.000Z"
+        "updated_at": "2026-12-02T10:00:00.000Z"
     }
 }
 ```
 
-| Error | Message                                                          |
-| ----- | ---------------------------------------------------------------- |
-| 400   | `Invalid event ID`                                               |
-| 400   | `At least one updatable field is required`                       |
-| 400   | `Invalid <field>`                                                |
-| 400   | `total_seats cannot be lower than tickets already sold (<sold>)` |
-| 403   | `You are not the owner of this event`                            |
-| 404   | `Event not found`                                                |
+| Error     | Message                                                       |
+| --------- | ------------------------------------------------------------- |
+| 400       | `Invalid event ID`                                            |
+| 400       | `No fields provided for update at least one required`         |
+| 400       | `Cannot reduce total seats below sold tickets (<sold>)`       |
+| 401 / 403 | authentication errors                                         |
+| 403       | `You are not the owner of this event`                         |
+| 404       | `Event not found`                                             |
+| 500       | `Internal server error!` (for example, an unknown field name) |
 
 ---
 
@@ -544,6 +573,42 @@ An event with confirmed bookings cannot be deleted. Its cancelled bookings are r
 | Error | Message                                        |
 | ----- | ---------------------------------------------- |
 | 404   | `booking not found` (the user has no bookings) |
+
+---
+
+### Cancel Booking
+
+`PATCH /api/v1/bookings/:id/cancel` (Authenticated, booking owner)
+
+Marks the booking as `cancelled` and returns its seats to the event, inside a database transaction. No request body is needed.
+
+**Response `200`**
+
+```json
+{
+    "success": true,
+    "message": "Booking cancelled successfully",
+    "data": {
+        "id": 1,
+        "event_id": 1,
+        "attendee_id": 2,
+        "tickets_booked": 2,
+        "total_price": 1000,
+        "status": "cancelled",
+        "created_at": "2026-12-02T10:00:00.000Z",
+        "updated_at": "2026-12-02T12:00:00.000Z"
+    }
+}
+```
+
+| Error | Message                                                     |
+| ----- | ----------------------------------------------------------- |
+| 400   | `invalid id`                                                |
+| 400   | `a booking cannot be cancelled after the event has started` |
+| 401   | authentication errors                                       |
+| 403   | `booking belongs to another user`                           |
+| 404   | `Not Found` (no booking with this ID)                       |
+| 409   | `already cancelled`                                         |
 
 ---
 

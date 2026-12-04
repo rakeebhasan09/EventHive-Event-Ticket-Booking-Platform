@@ -20,14 +20,14 @@ const getEventByID = async (id: string) => {
     return result;
 };
 
-// const updateEvent = async (id: string, userId: number, payload: IEvent) => {
-//     const result = await eventRepository.updateEventByIDQuery(
-//         id,
-//         userId,
-//         payload,
-//     );
-//     return result;
-// };
+const updateEvent = async (id: string, userId: number, payload: IEvent) => {
+    const result = await eventRepository.updateEventByIDQuery(
+        id,
+        userId,
+        payload,
+    );
+    return result;
+};
 
 const deleteEvent = async (id: string, userId: number) => {
     const result = await eventRepository.deleteEventByIDQuery(id, userId);
@@ -39,6 +39,6 @@ export const eventService = {
     createEventIntoDB,
     getAllEvents,
     getEventByID,
-    // updateEvent,
+    updateEvent,
     deleteEvent,
 };

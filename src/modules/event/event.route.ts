@@ -19,11 +19,11 @@ router.get("/", eventController.getAllEvents);
 router.get("/:id", eventController.getSingleEvent);
 
 // Update Event
-// router.patch(
-//     "/:id",
-//     authMiddleware(USER_ROLE.organizer),
-//     eventController.updateEvent,
-// );
+router.patch(
+    "/:id",
+    authMiddleware(USER_ROLE.organizer),
+    eventController.updateEvent,
+);
 
 // Delete Event
 router.delete(

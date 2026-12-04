@@ -59,29 +59,29 @@ const getSingleEvent = async (req: Request, res: Response) => {
 };
 
 // Update Event
-// const updateEvent = async (req: Request, res: Response) => {
-//     try {
-//         const { id } = req.params;
-//         const userId = req.user?.id;
+const updateEvent = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user?.id;
 
-//         const result = await eventService.updateEvent(
-//             id as string,
-//             userId as number,
-//             req.body,
-//         );
+        const result = await eventService.updateEvent(
+            id as string,
+            userId as number,
+            req.body,
+        );
 
-//         res.status(200).json({
-//             success: true,
-//             message: "Event updated successfully",
-//             data: result,
-//         });
-//     } catch (error: any) {
-//         res.status(500).json({
-//             success: false,
-//             message: error?.message || "internal server error!",
-//         });
-//     }
-// };
+        res.status(200).json({
+            success: true,
+            message: "Event updated successfully",
+            data: result,
+        });
+    } catch (error: any) {
+        res.status(error.statusCode).json({
+            success: false,
+            message: error?.message || "internal server error!",
+        });
+    }
+};
 
 // Delete Event
 const deleteEvent = async (req: Request, res: Response) => {
@@ -111,6 +111,6 @@ export const eventController = {
     createEvent,
     getAllEvents,
     getSingleEvent,
-    // updateEvent,
+    updateEvent,
     deleteEvent,
 };

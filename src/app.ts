@@ -6,6 +6,7 @@ import express, {
 import { authRoute } from "./modules/auth/auth.route";
 import { eventRouter } from "./modules/event/event.route";
 import { bookingRouter } from "./modules/booking/booking.route";
+import globalErrorHandler from "./middleware/globalErrorHandler";
 // import cors from "cors";
 
 const app: Application = express();
@@ -30,5 +31,7 @@ app.get("/", (req: Request, res: Response) => {
         author: "MD Rakeeb Hasan",
     });
 });
+
+app.use(globalErrorHandler);
 
 export default app;

@@ -6,8 +6,8 @@ A REST API for creating events and booking tickets. **Organizers** publish and m
 
 | Resource          | URL                                                                      |
 | ----------------- | ------------------------------------------------------------------------ |
-| Live Deployment   | `https://your-live-url.example.com`                                      |
-| Interview Video   | `https://drive.google.com/your-interview-video-link`                     |
+| Live Deployment   | https://eventhive-event-ticket-booking-plat.vercel.app                   |
+| Interview Video   | https://drive.google.com/drive/folders/1zw-USapQ6Qig7IwLr15iqC-5QEuF5I9Q |
 | GitHub Repository | https://github.com/rakeebhasan09/EventHive-Event-Ticket-Booking-Platform |
 
 ## Features
@@ -122,14 +122,14 @@ The server runs at `http://localhost:5000` (or the `PORT` you set). The required
 ## API Documentation
 
 **Base URL (local):** `http://localhost:5000`  
-**Base URL (live):** `https://your-live-url.example.com`
+**Base URL (live):** `https://eventhive-event-ticket-booking-plat.vercel.app`
 
 ### Authentication
 
 Protected endpoints require a token from the login endpoint:
 
 ```http
-Authorization: Bearer <token>
+Authorization: Bearer <token> | <token>
 ```
 
 ### Endpoint Summary
@@ -157,7 +157,7 @@ Authorization: Bearer <token>
 }
 ```
 
-Error responses contain `success: false` and `message`. See [Known Limitations](#known-limitations) for the cases that do not follow this format.
+Error responses contain `success: false` and `message`.
 
 ### Common Authentication Errors
 
@@ -311,10 +311,10 @@ All fields below are required. `available_seats` and `organizer_id` are set by t
 }
 ```
 
-| Error     | Message                                                    |
-| --------- | ---------------------------------------------------------- |
-| 401 / 403 | See [authentication errors](#common-authentication-errors) |
-| 500       | Database error message (for example, a missing field)      |
+| Error     | Message                                               |
+| --------- | ----------------------------------------------------- |
+| 401 / 403 | authentication errors                                 |
+| 500       | Database error message (for example, a missing field) |
 
 ---
 

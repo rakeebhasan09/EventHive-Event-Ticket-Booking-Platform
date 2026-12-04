@@ -76,91 +76,96 @@ const getEventByIDQuery = async (id: string) => {
 };
 
 // Update Event By ID
-// const updateEventByIDQuery = async (
-//     id: string,
-//     userId: number,
-//     payload: Partial<IEvent>,
-// ) => {
-//     const eventId = Number(id);
+const updateEventByIDQuery = async (
+    id: string,
+    userId: number,
+    payload: Partial<IEvent>,
+) => {
+    const eventId = Number(id);
 
-//     if (!Number.isInteger(eventId) || eventId <= 0) {
-//         throw new AppError("Invalid event ID", 400);
-//     }
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+        throw new AppError("Invalid event ID", 400);
+    }
 
-//     const eventResult = await pool.query(
-//         `SELECT id, organizer_id, total_seats, available_seats
-//          FROM events
-//          WHERE id = $1`,
-//         [eventId],
-//     );
+    const eventResult = await pool.query(
+        `
+            SELECT id, organizer_id, total_seats, available_seats
+            FROM events
+            WHERE id = $1
+        `,
+        [eventId],
+    );
 
-//     if (eventResult.rows.length === 0) {
-//         throw new AppError("Event not found", 404);
-//     }
+    if (eventResult.rows.length === 0) {
+        throw new AppError("Event not found", 404);
+    }
 
-//     const existingEvent = eventResult.rows[0];
+    const existingEvent = eventResult.rows[0];
 
-//     if (existingEvent.organizer_id !== userId) {
-//         throw new AppError("You are not the owner of this event", 403);
-//     }
+    if (existingEvent.organizer_id !== userId) {
+        throw new AppError("You are not the owner of this event", 403);
+    }
 
-//     const fields = Object.keys(payload) as (keyof IEvent)[];
+    const fields = Object.keys(payload) as (keyof IEvent)[];
 
-//     if (fields.length === 0) {
-//         throw new AppError("No fields provided for update", 400);
-//     }
+    if (fields.length === 0) {
+        throw new AppError(
+            "No fields provided for update at least one required",
+            400,
+        );
+    }
 
-//     const setValues: string[] = [];
-//     const values: unknown[] = [];
+    const setValues: string[] = [];
+    const values: unknown[] = [];
 
-//     fields.forEach((field) => {
-//         values.push(payload[field]);
-//         setValues.push(`${field} = $${values.length}`);
-//     });
+    fields.forEach((field) => {
+        values.push(payload[field]);
+        setValues.push(`${field} = $${values.length}`);
+    });
 
-//     if (payload.total_seats !== undefined) {
-//         const soldResult = await pool.query(
-//             `
-//                 SELECT COALESCE(SUM(tickets_booked), 0) AS sold
-//                 FROM bookings
-//                 WHERE event_id = $1
-//                 AND status = 'confirmed'
-//             `,
-//             [eventId],
-//         );
+    if (payload.total_seats !== undefined) {
+        const soldResult = await pool.query(
+            `
+                SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+                FROM bookings
+                WHERE event_id = $1
+                AND status = 'confirmed'
+            `,
+            [eventId],
+        );
 
-//         const sold = Number(soldResult.rows[0].sold);
+        const sold = Number(soldResult.rows[0].sold);
 
-//         const newTotalSeats = Number(payload.total_seats);
+        const newTotalSeats = Number(payload.total_seats);
 
-//         const newAvailableSeats = newTotalSeats - sold;
+        const newAvailableSeats = newTotalSeats - sold;
 
-//         if (newAvailableSeats < 0) {
-//             throw new AppError(
-//                 `Cannot reduce total seats below sold tickets (${sold})`,
-//                 400,
-//             );
-//         }
+        if (newAvailableSeats < 0) {
+            throw new AppError(
+                `Cannot reduce total seats below sold tickets (${sold})`,
+                400,
+            );
+        }
 
-//         values.push(newAvailableSeats);
+        values.push(newAvailableSeats);
 
-//         setValues.push(`available_seats = $${values.length}`);
-//     }
+        setValues.push(`available_seats = $${values.length}`);
+    }
 
-//     values.push(eventId);
+    values.push(eventId);
 
-//     const result = await pool.query(
-//         `
-//             UPDATE events
-//             SET ${setValues.join(", ")}
-//             WHERE id = $${values.length}
-//             RETURNING *
-//         `,
-//         values,
-//     );
+    const result = await pool.query(
+        `
+            UPDATE events
+            SET ${setValues.join(", ")}
+            WHERE id = $${values.length}
+            RETURNING *
+        `,
+        values,
+    );
 
-//     return result.rows[0];
-// };
+    return result.rows[0];
+};
 
 const deleteEventByIDQuery = async (id: string, userId: number) => {
     const eventId = Number(id);
@@ -215,6 +220,6 @@ export const eventRepository = {
     eventCreateQuery,
     getEventsQuery,
     getEventByIDQuery,
-    // updateEventByIDQuery,
+    updateEventByIDQuery,
     deleteEventByIDQuery,
 };
